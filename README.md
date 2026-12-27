@@ -25,6 +25,8 @@ plugins/
 bin/
   ask-harness            # one-shot dispatch to claude|codex|agy (web search / heavy tasks)
   age-pass               # non-interactive age passphrase encrypt/decrypt via a pty
+install.sh               # one-command install into ~/.config/opencode + ~/bin (idempotent)
+upstream/PROPOSAL.md     # grounded write-up of the one upstream fix (not a filed PR)
 ```
 
 ### Agents (all share one loaded Ollama model → no extra memory)
@@ -95,11 +97,25 @@ Environment="OLLAMA_CONTEXT_LENGTH=32768"
 
 1. Install [opencode](https://github.com/sst/opencode) and [Ollama](https://ollama.com);
    pull a tool-capable local model.
-2. Copy `opencode.json`, `instructions/`, and `plugins/` into your opencode config dir
-   (`~/.config/opencode/`), and `bin/*` onto your `PATH`. Edit paths/model names for your box.
-3. Fill in `freellmapi` only if you use a local cloud-router; otherwise remove that provider.
+2. Lay down the config + tooling with the installer (idempotent; backs up anything it would
+   overwrite to `<file>.bak-<ts>`):
+   ```sh
+   ./install.sh --dry-run    # preview — writes nothing
+   ./install.sh              # copy opencode.json, instructions/, plugins/ → ~/.config/opencode
+                             # and bin/* → ~/bin (or ~/.local/bin)
+   ```
+   Override targets with `OPENCODE_CONFIG_DIR=…` / `BIN_DIR=…`. Or do step 2 by hand: copy
+   `opencode.json`, `instructions/`, `plugins/` into `~/.config/opencode/` and `bin/*` onto PATH.
+3. Edit `~/.config/opencode/opencode.json` for your model names/paths. Fill in `freellmapi` only
+   if you use a local cloud-router; otherwise remove that provider.
 4. `ask-harness` needs the `claude`, `codex`, and/or `agy` CLIs on PATH for dispatch;
    `age-pass` needs [`age`](https://github.com/FiloSottile/age).
+
+## Upstream
+
+`upstream/PROPOSAL.md` is a grounded write-up of the one real opencode-side fix behind tuning
+note #2 (auto-compaction silently never fires for a model with an unknown context window). It is
+documentation, not a filed PR.
 
 ## License
 
