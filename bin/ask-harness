@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# ask-harness <claude|codex|agy> <task...>
+# Dispatch a ONE-SHOT task (typically a web search + summary) to another agent
+# harness and print ONLY its text answer to stdout. Used by opencode (local qwen4)
+# to delegate web lookups / heavier tasks to cloud harnesses.
+#
+# Web-search capability:
+#   codex  -> `codex exec --search`         (native web_search tool)
+#   claude -> `claude -p --allowedTools WebSearch WebFetch`
+#   agy    -> `agy -p`                       (Gemini google-grounded)
+set -u
+H="${1:-}"; shift 2>/dev/null || true
+Q="$*"
+if [ -z "$H" ] || [ -z "$Q" ]; then
+  echo "usage: ask-harness <claude|codex|agy> <task text>" >&2
+  exit 2
+fi
+
+case "$H" in
+  codex)
+    exec codex --search exec --skip-git-repo-check --sandbox read-only "$Q" </dev/null
+    ;;
+  claude)
+    exec claude -p "$Q" --allowedTools WebSearch WebFetch
+    ;;
+  agy)
+    exec agy -p "$Q" </dev/null
+    ;;
+  *)
+    echo "unknown harness '$H' (use: claude | codex | agy)" >&2
+    exit 2
+    ;;
+esac

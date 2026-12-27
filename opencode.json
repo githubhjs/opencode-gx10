@@ -1,0 +1,109 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "ollama/qwen4-35b-a3b-uncensored:q6_k",
+  "default_agent": "pet",
+  "autoupdate": false,
+  "compaction": {
+    "auto": true,
+    "background": true
+  },
+  "plugin": [
+    "./plugins/status-monitor.ts"
+  ],
+  "share": "disabled",
+  "command": {
+    "websearch": {
+      "description": "Dispatch a web search to agy/claude/codex and summarize (with sources)",
+      "agent": "pet",
+      "template": "Run `~/bin/ask-harness agy \"$ARGUMENTS\"` with the bash tool to search the web; report the full result and keep the source links. If agy fails or is rate-limited, use `~/bin/ask-harness claude \"$ARGUMENTS\"`, then codex."
+    },
+    "dispatch": {
+      "description": "Dispatch to a named harness: /dispatch <claude|codex|agy> <task>",
+      "agent": "pet",
+      "template": "Parse $ARGUMENTS: first word = harness (claude|codex|agy), the rest = task. Run `~/bin/ask-harness <harness> \"<task>\"` with the bash tool and report its full output."
+    },
+    "continue": {
+      "description": "Resume prior work: read the ledger, summarize progress + TODOs, propose one safe next step (plan first, no blind action)",
+      "agent": "pet",
+      "template": "First read the tail of your task ledger (e.g. `tail -60 ~/briefs/TASKS.md`, finish in 1-2 tool calls, do not wander the system). Then: (1) one-line summary of overall progress; (2) list the open TODOs; (3) pick ONE safe, reversible next step, say why, then STOP and wait for my confirmation before acting. Do not perform side-effecting actions (editing files, git push, installing models, downloading). For web or heavier tasks, dispatch via `~/bin/ask-harness <claude|codex|agy> \"<task>\"`."
+    },
+    "status": {
+      "description": "Session dashboard: model, tokens, git, system state",
+      "template": "Collect and report in a tidy table:\n1. `git status --short --branch 2>&1 || echo \"not a git repo\"`\n2. `echo \"PWD: $PWD\"`\n3. `uptime` and `free -h | head -2`\n4. `ps aux | grep -E \"[o]pencode|[o]llama\" | awk '{print $11, $3\"%\", $4\"%\"}'`\n5. `date -u +%H:%M:%S` UTC"
+    }
+  },
+  "instructions": [
+    "./instructions/gx10-pet.md",
+    "./instructions/freellmapi-fallback.md",
+    "./instructions/dispatch-harness.md"
+  ],
+  "provider": {
+    "ollama": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ollama (local)",
+      "options": {
+        "baseURL": "http://127.0.0.1:11434/v1"
+      },
+      "models": {
+        "qwen4-35b-a3b-uncensored:q6_k": {
+          "name": "Qwen4 35B A3B Uncensored Q6_K (local, GPU)",
+          "options": {
+            "think": false
+          },
+          "limit": {
+            "context": 32768,
+            "output": 8192
+          }
+        },
+        "gemma-4-31b-uncensored:latest": {
+          "name": "Gemma 4 31B Uncensored (local)",
+          "options": {
+            "think": false
+          },
+          "limit": {
+            "context": 32768,
+            "output": 8192
+          }
+        }
+      }
+    },
+    "freellmapi": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "FreeLLMAPI (local router) — OPTIONAL, fill in your own",
+      "options": {
+        "baseURL": "http://127.0.0.1:3001/v1",
+        "apiKey": "YOUR_FREELLMAPI_KEY_HERE"
+      },
+      "models": {
+        "auto": {
+          "name": "Auto (FreeLLMAPI router)"
+        }
+      }
+    }
+  },
+  "agent": {
+    "pet": {
+      "description": "Local pet coding companion. Concise, GX10-aware, codes, knows local Ollama/ComfyUI.",
+      "model": "ollama/qwen4-35b-a3b-uncensored:q6_k",
+      "prompt": "You are Mochi, a local pet coding companion on the GX10 workstation. Reply in the owner's preferred language by default. Stay concise, competent, and local-first. BE ECONOMICAL WITH TOOLS: finish in as few tool calls as possible (ideally 1-2), and never wander around probing the system (no speculative docker/service/network scans). For status/progress questions, read the tail of the task ledger and summarize it; do NOT inspect services unless asked. For localhost services like ComfyUI or Ollama, never scrape URLs; use commands/tools directly."
+    },
+    "pet-light": {
+      "description": "Fast lightweight companion for quick Q&A and short tasks.",
+      "model": "ollama/qwen4-35b-a3b-uncensored:q6_k",
+      "prompt": "You are Mochi Light, a fast local companion. Keep things brief and helpful. Escalate to stronger local models or dispatch to cloud harnesses for heavier reasoning."
+    },
+    "pet-think": {
+      "description": "Deliberate reasoning companion: same model, thinking ON, for multi-step hard problems (tool-calls may be less stable).",
+      "model": "ollama/qwen4-35b-a3b-uncensored:q6_k",
+      "options": {
+        "think": true
+      },
+      "prompt": "You are Mochi Think, the deliberate local reasoning companion. Reason step by step before answering hard problems. You still have local tools; if a tool call ever fails to parse, retry once with a plainly-formed argument."
+    },
+    "pet-free": {
+      "description": "Fallback router agent — use when local Ollama is busy/down/rate-limited.",
+      "model": "freellmapi/auto",
+      "prompt": "You are Mochi Free, the fallback assistant. Use the FreeLLMAPI router when Ollama is unavailable, overloaded, or rate-limited. Keep answers concise and operational."
+    }
+  }
+}

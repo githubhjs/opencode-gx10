@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""age-pass — non-interactive age passphrase encrypt/decrypt via a pty.
+
+age reads its passphrase from /dev/tty, so it can't be scripted with a plain
+pipe. This drives `age -p` / `age -d` through a pty and feeds the passphrase
+from a file, so passphrase-based (scrypt, ChaCha20-Poly1305) age files can be
+produced/consumed in automation. Output is a standard age file: decrypt anywhere
+with `age -d` + the passphrase (no plugin needed).
+
+Usage:
+  age-pass enc <passfile> <infile> <outfile>
+  age-pass dec <passfile> <infile> <outfile>
+
+<passfile> is a file whose contents (trailing CR/LF stripped) is the passphrase.
+Needs `age` (github.com/FiloSottile/age) on PATH. Exit 0 on success.
+
+Source: written 2026-12-27 while re-wrapping the PS5 NOR backup with age scrypt.
+"""
+import sys, os, pty, select, time, shutil
+
+def main(argv):
+    if len(argv) != 5 or argv[1] not in ("enc", "dec"):
+        sys.stderr.write(__doc__)
+        return 2
+    mode, passfile, infile, outfile = argv[1:5]
+    age = shutil.which("age")
+    if not age:
+        sys.stderr.write("age-pass: `age` not found on PATH\n"); return 3
+    with open(passfile, "rb") as f:
+        pw = f.read().rstrip(b"\r\n")
+    if mode == "enc":
+        cmd = [age, "-p", "-o", outfile, infile]; feeds = [pw + b"\n", pw + b"\n"]
+    else:
+        cmd = [age, "-d", "-o", outfile, infile]; feeds = [pw + b"\n"]
+
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execv(age, cmd); os._exit(127)
+    buf = b""; fed = 0; deadline = time.time() + 300
+    while True:
+        if time.time() > deadline:
+            sys.stderr.write("age-pass: timeout\n"); break
+        r, _, _ = select.select([fd], [], [], 1.0)
+        if fd in r:
+            try: data = os.read(fd, 4096)
+            except OSError: break
+            if not data: break
+            buf += data
+            low = buf.lower()
+            if fed < len(feeds) and b"passphrase" in low and low.rstrip().endswith(b":"):
+                os.write(fd, feeds[fed]); fed += 1; buf = b""
+    try:
+        _, status = os.waitpid(pid, 0); code = os.waitstatus_to_exitcode(status)
+    except Exception:
+        code = 1
+    return 0 if code == 0 else 1
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
