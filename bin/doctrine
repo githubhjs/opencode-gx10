@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# doctrine — print the lean dispatch doctrine (DISPATCH.md) that any harness can load.
+#
+#   doctrine                            # print the doctrine to stdout
+#   codex exec "$(doctrine) -- <task>"  # prepend it to a codex brief
+#   agy -p "$(doctrine) -- <task>"      # prepend it to an agy brief
+#   opencode: the /doctrine command runs this
+#
+# Resolves DISPATCH.md next to the repo even when invoked via a PATH symlink.
+set -eu
+self="${BASH_SOURCE[0]}"
+while [ -L "$self" ]; do
+  link="$(readlink "$self")"
+  case "$link" in /*) self="$link";; *) self="$(dirname "$self")/$link";; esac
+done
+here="$(cd "$(dirname "$self")" && pwd)"
+# DISPATCH.md sits one level up from bin/
+cat "$here/../DISPATCH.md"

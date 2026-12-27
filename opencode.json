@@ -30,6 +30,10 @@
     "status": {
       "description": "Session dashboard: model, tokens, git, system state",
       "template": "Collect and report in a tidy table:\n1. `git status --short --branch 2>&1 || echo \"not a git repo\"`\n2. `echo \"PWD: $PWD\"`\n3. `uptime` and `free -h | head -2`\n4. `ps aux | grep -E \"[o]pencode|[o]llama\" | awk '{print $11, $3\"%\", $4\"%\"}'`\n5. `date -u +%H:%M:%S` UTC"
+    },
+    "doctrine": {
+      "description": "Print the dispatch doctrine (routing, one-job-per-brief, self-verify, guardrails, record)",
+      "template": "Run `./bin/doctrine` (or `doctrine` if on PATH) with the bash tool and report its full output verbatim; do not summarize or interpret it."
     }
   },
   "instructions": [

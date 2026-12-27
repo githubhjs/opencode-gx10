@@ -25,6 +25,8 @@ plugins/
 bin/
   ask-harness            # one-shot dispatch to claude|codex|agy (web search / heavy tasks)
   age-pass               # non-interactive age passphrase encrypt/decrypt via a pty
+  doctrine               # print DISPATCH.md so any harness loads the same dispatch doctrine
+DISPATCH.md              # the one-page, harness-agnostic dispatch doctrine
 install.sh               # one-command install into ~/.config/opencode + ~/bin (idempotent)
 upstream/PROPOSAL.md     # grounded write-up of the one upstream fix (not a filed PR)
 ```
@@ -41,6 +43,9 @@ upstream/PROPOSAL.md     # grounded write-up of the one upstream fix (not a file
 - **`/continue`** — resume: read the ledger, summarize progress + TODOs, propose ONE safe next
   step, then stop for confirmation (no blind action; dispatch heavy work out).
 - **`/status`** — session dashboard (model, git, memory).
+- **`/doctrine`** — print `DISPATCH.md`, the one-page dispatch doctrine (how to scope, route,
+  dispatch, verify, guard and record work across codex/agy/opencode/Claude). `bin/doctrine` prints
+  the same file so codex (`codex exec "$(doctrine) -- <task>"`) and agy can load it too.
 
 ## The tuning notes (why this exists)
 
